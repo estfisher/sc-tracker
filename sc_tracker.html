@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+    <!-- PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="S&C Tracker">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0f0f0f">
+    <meta name="msapplication-TileColor" content="#0f0f0f">
+    <meta name="msapplication-navbutton-color" content="#0f0f0f">
+
+    <title>S&C Tracker</title>
+
+    <!-- Inline SVG Icons as Data URIs -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='90' fill='%230f0f0f'/%3E%3Cpath d='M128 196h40v120h-40zM344 196h40v120h-40zM168 226h176v60H168z' fill='%234f8cff'/%3E%3Ccircle cx='148' cy='176' r='30' fill='%234f8cff'/%3E%3Ccircle cx='148' cy='336' r='30' fill='%234f8cff'/%3E%3Ccircle cx='364' cy='176' r='30' fill='%234f8cff'/%3E%3Ccircle cx='364' cy='336' r='30' fill='%234f8cff'/%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='90' fill='%230f0f0f'/%3E%3Cpath d='M128 196h40v120h-40zM344 196h40v120h-40zM168 226h176v60H168z' fill='%234f8cff'/%3E%3Ccircle cx='148' cy='176' r='30' fill='%234f8cff'/%3E%3Ccircle cx='148' cy='336' r='30' fill='%234f8cff'/%3E%3Ccircle cx='364' cy='176' r='30' fill='%234f8cff'/%3E%3Ccircle cx='364' cy='336' r='30' fill='%234f8cff'/%3E%3C/svg%3E">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --bg-card: #1e1e1e;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666666;
+            --accent: #4f8cff;
+            --accent-hover: #3a7be8;
+            --success: #22c55e;
+            --success-bg: rgba(34, 197, 94, 0.15);
+            --warning: #f59e0b;
+            --border: #333333;
+            --phase1: #8b5cf6;
+            --phase2: #f59e0b;
+            --phase3: #ef4444;
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+            --safe-left: env(safe-area-inset-left);
+            --safe-right: env(safe-area-inset-right);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+            line-height: 1.5;
+            overscroll-behavior: none;
+        }
+
+        html {
+            height: -webkit-fill-available;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            height: -webkit-fill-available;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s ease;
+            padding-top: var(--safe-top);
+        }
+
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-header p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Progress Overview */
+        .progress-overview {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .progress-overview h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .progress-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .progress-week {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .progress-cell {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 2px;
+            background: var(--bg-tertiary);
+            transition: all 0.2s ease;
+        }
+
+        .progress-cell.completed {
+            background: var(--success);
+        }
+
+        .progress-cell.current {
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+
+        .progress-cell.future {
+            opacity: 0.4;
+        }
+
+        .progress-stats {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-stats span {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Week Navigation */
+        .week-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .phase-group {
+            margin-bottom: 20px;
+        }
+
+        .phase-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 8px 12px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .phase-label.phase-1 { color: var(--phase1); }
+        .phase-label.phase-2 { color: var(--phase2); }
+        .phase-label.phase-3 { color: var(--phase3); }
+
+        .week-btn {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: none;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            gap: 10px;
+        }
+
+        .week-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .week-btn:active {
+            transform: scale(0.98);
+        }
+
+        .week-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .week-btn .week-status {
+            margin-left: auto;
+            display: flex;
+            gap: 3px;
+        }
+
+        .week-btn .session-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+        }
+
+        .week-btn .session-dot.completed {
+            background: var(--success);
+        }
+
+        .week-btn.active .session-dot {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .week-btn.active .session-dot.completed {
+            background: white;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            padding: 16px 20px;
+            padding-bottom: calc(16px + var(--safe-bottom));
+            border-top: 1px solid var(--border);
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--phase3);
+            color: var(--phase3);
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-header {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: calc(60px + var(--safe-top));
+            padding-top: var(--safe-top);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            z-index: 101;
+            padding-left: calc(16px + var(--safe-left));
+            padding-right: calc(16px + var(--safe-right));
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mobile-header h1 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .mobile-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .mobile-week-badge {
+            background: var(--accent);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .menu-toggle {
+            background: var(--bg-tertiary);
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            cursor: pointer;
+            padding: 10px 14px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .menu-toggle:active {
+            transform: scale(0.95);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 32px;
+            max-width: 1200px;
+        }
+
+        /* Week Header */
+        .week-header {
+            margin-bottom: 24px;
+        }
+
+        .week-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .phase-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .phase-badge.phase-1 { background: rgba(139, 92, 246, 0.2); color: var(--phase1); }
+        .phase-badge.phase-2 { background: rgba(245, 158, 11, 0.2); color: var(--phase2); }
+        .phase-badge.phase-3 { background: rgba(239, 68, 68, 0.2); color: var(--phase3); }
+
+        .week-title {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .week-description {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .unit-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-tertiary);
+            padding: 4px;
+            border-radius: 8px;
+        }
+
+        .unit-toggle button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .unit-toggle button.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            padding: 12px 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: var(--bg-card);
+            border-color: var(--accent);
+        }
+
+        .nav-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Session Cards */
+        .sessions-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .session-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .session-card.completed {
+            border-color: var(--success);
+        }
+
+        .session-header {
+            padding: 16px 20px;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .session-header:active {
+            background: #2a2a2a;
+        }
+
+        .session-header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .session-letter {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .session-a .session-letter { background: rgba(139, 92, 246, 0.2); color: var(--phase1); }
+        .session-b .session-letter { background: rgba(79, 140, 255, 0.2); color: var(--accent); }
+        .session-c .session-letter { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+
+        .session-info h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .session-info p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .session-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .complete-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--success-bg);
+            border-radius: 20px;
+            color: var(--success);
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .expand-icon {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            transition: transform 0.3s ease;
+        }
+
+        .session-card.expanded .expand-icon {
+            transform: rotate(180deg);
+        }
+
+        .session-content {
+            display: none;
+            padding: 20px;
+        }
+
+        .session-card.expanded .session-content {
+            display: block;
+        }
+
+        /* Warmup Section */
+        .warmup-section {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .warmup-section h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--warning);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .warmup-section p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Exercise Table */
+        .exercise-section h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .exercise-item {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .exercise-item.header-item {
+            background: transparent;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .exercise-item.header-item h5 {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .exercise-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .exercise-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 2px;
+        }
+
+        .exercise-target {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .sets-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+            gap: 8px;
+        }
+
+        .set-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .set-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .set-inputs input {
+            width: 100%;
+            padding: 10px 8px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .set-inputs input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .set-inputs input::placeholder {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .input-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        /* Core Finisher */
+        .finisher-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .finisher-section h4 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--phase3);
+            margin-bottom: 10px;
+        }
+
+        .finisher-section p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Notes Section */
+        .notes-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .notes-section label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .notes-section textarea {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .notes-section textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* Complete Button */
+        .complete-section {
+            margin-top: 20px;
+            display: flex;
+            justify-content: stretch;
+        }
+
+        .complete-btn {
+            flex: 1;
+            padding: 14px 24px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .complete-btn:active {
+            transform: scale(0.98);
+        }
+
+        .complete-btn:hover {
+            background: var(--success-bg);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .complete-btn.completed {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 900px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 85%;
+                max-width: 320px;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.open {
+                display: block;
+            }
+
+            .mobile-header {
+                display: flex;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: calc(70px + var(--safe-top)) 16px 32px;
+                padding-left: calc(16px + var(--safe-left));
+                padding-right: calc(16px + var(--safe-right));
+                padding-bottom: calc(32px + var(--safe-bottom));
+            }
+
+            .week-header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .week-title {
+                font-size: 1.5rem;
+            }
+
+            .nav-buttons {
+                width: 100%;
+            }
+
+            .nav-btn {
+                flex: 1;
+                justify-content: center;
+            }
+
+            .sets-grid {
+                grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
+            }
+
+            .set-inputs input {
+                padding: 12px 6px;
+            }
+
+            .complete-badge span {
+                display: none;
+            }
+        }
+
+        /* Small phones */
+        @media (max-width: 380px) {
+            .sets-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Confirmation Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .modal h3 {
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+        }
+
+        .modal p {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .modal-btn:active {
+            transform: scale(0.98);
+        }
+
+        .modal-btn.cancel {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .modal-btn.confirm {
+            background: var(--phase3);
+            color: white;
+        }
+
+        /* Pull to refresh disable */
+        body.no-pull {
+            overscroll-behavior-y: contain;
+        }
+
+    </style>
+</head>
+<body class="no-pull">
+    <div class="mobile-header">
+        <div class="mobile-header-left">
+            <h1>S&C Tracker</h1>
+            <span class="mobile-week-badge" id="mobileWeekBadge">W1</span>
+        </div>
+        <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Open menu">&#9776;</button>
+    </div>
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1>S&C Tracker</h1>
+                <p>12-Week Program</p>
+            </div>
+
+            <div class="progress-overview">
+                <h3>Progress</h3>
+                <div class="progress-grid" id="progressGrid"></div>
+                <div class="progress-stats">
+                    <span id="completedCount">0</span> / 36 sessions completed
+                </div>
+            </div>
+
+            <nav class="week-nav" id="weekNav"></nav>
+
+            <div class="sidebar-footer">
+                <button class="reset-btn" onclick="showResetModal()">Reset All Data</button>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent"></main>
+    </div>
+
+    <!-- Reset Modal -->
+    <div class="modal-overlay" id="resetModal">
+        <div class="modal">
+            <h3>Reset All Data?</h3>
+            <p>This will permanently delete all your logged weights, reps, notes, and completion status. This action cannot be undone.</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="hideResetModal()">Cancel</button>
+                <button class="modal-btn confirm" onclick="confirmReset()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // PROGRAM DATA
+        // ============================================
+        const programData = {
+            phases: [
+                {
+                    name: "Foundation",
+                    description: "Sets of 3, reps 12-15, moderate load. Focus on movement quality and building base strength.",
+                    weeks: [1, 2, 3, 4]
+                },
+                {
+                    name: "Strength Build",
+                    description: "4 working sets, reps 8-10, heavier loads. Progressive overload and increased intensity.",
+                    weeks: [5, 6, 7, 8]
+                },
+                {
+                    name: "Peak Strength + Power",
+                    description: "4-5 sets, reps 4-6 on compounds, power elements added. Maximum strength and explosive power.",
+                    weeks: [9, 10, 11, 12]
+                }
+            ],
+            sessions: {
+                phase1: {
+                    A: {
+                        name: "Lower Body",
+                        warmup: "Glute bridges x15, leg swings x10, bodyweight squats x10, hip circles",
+                        exercises: [
+                            { name: "Goblet Squat", sets: 3, reps: "12" },
+                            { name: "Romanian Deadlift (dumbbells)", sets: 3, reps: "12" },
+                            { name: "Hip Thrust (bodyweight/light barbell)", sets: 3, reps: "15" },
+                            { name: "Bulgarian Split Squat", sets: 3, reps: "10 each leg" },
+                            { name: "Leg Curl (machine)", sets: 3, reps: "12" },
+                            { name: "Standing Calf Raise", sets: 3, reps: "15" }
+                        ],
+                        finisher: "Dead bugs 3x10 each side, Plank 3x30s"
+                    },
+                    B: {
+                        name: "Upper Body + Core",
+                        warmup: "Arm circles, band pull-aparts, shoulder rotations, cat-cow",
+                        exercises: [
+                            { name: "Dumbbell Bench Press", sets: 3, reps: "12" },
+                            { name: "Single-Arm Dumbbell Row", sets: 3, reps: "12 each side" },
+                            { name: "Lat Pulldown", sets: 3, reps: "12" },
+                            { name: "Dumbbell Shoulder Press", sets: 3, reps: "12" },
+                            { name: "Face Pulls", sets: 3, reps: "15" },
+                            { name: "Incline Dumbbell Press", sets: 3, reps: "12" }
+                        ],
+                        finisher: "Side plank 3x30s each side, Bird dog 3x10 each side, Dead bugs 2x10 each side"
+                    },
+                    C: {
+                        name: "Full Body Conditioning",
+                        warmup: "Jump rope or row 2 mins, goblet squats x10, push-ups x10, KB deadlifts x10",
+                        exercises: [
+                            { name: "Circuit x3 rounds:", isHeader: true },
+                            { name: "KB Swings", sets: 3, reps: "15" },
+                            { name: "Goblet Squat", sets: 3, reps: "10" },
+                            { name: "Push-ups", sets: 3, reps: "12" },
+                            { name: "Single-Arm KB Row", sets: 3, reps: "10 each side" },
+                            { name: "Sled Push", sets: 3, reps: "20m" },
+                            { name: "Farmer's Carry", sets: 3, reps: "30m" }
+                        ],
+                        finisher: "3x max push-ups"
+                    }
+                },
+                phase2: {
+                    A: {
+                        name: "Lower Body",
+                        warmup: "Phase 1 warm-up + banded clamshells x2 sets, bodyweight RDLs x1 set",
+                        exercises: [
+                            { name: "Back Squat (barbell)", sets: 4, reps: "8" },
+                            { name: "Romanian Deadlift (barbell)", sets: 4, reps: "8" },
+                            { name: "Hip Thrust (barbell)", sets: 4, reps: "10" },
+                            { name: "Reverse Lunge (dumbbells)", sets: 3, reps: "10 each leg" },
+                            { name: "Leg Curl (machine)", sets: 3, reps: "10" },
+                            { name: "Seated Calf Raise", sets: 3, reps: "12" }
+                        ],
+                        finisher: "Copenhagen plank 3x20s each side, Pallof press 3x12 each side"
+                    },
+                    B: {
+                        name: "Upper Body + Core",
+                        warmup: "Arm circles, band pull-aparts, shoulder rotations, cat-cow",
+                        exercises: [
+                            { name: "Barbell Bench Press", sets: 4, reps: "8" },
+                            { name: "Bent-Over Barbell Row", sets: 4, reps: "8" },
+                            { name: "Pull-ups or Assisted Pull-ups", sets: 4, reps: "6-8" },
+                            { name: "Dumbbell Shoulder Press", sets: 3, reps: "10" },
+                            { name: "Seated Cable Row", sets: 3, reps: "10" },
+                            { name: "Face Pulls", sets: 3, reps: "15" }
+                        ],
+                        finisher: "Hanging knee raises 3x12, Ab wheel rollout 3x8-10, Side plank with hip dip 3x10 each side"
+                    },
+                    C: {
+                        name: "Full Body Conditioning",
+                        warmup: "3 mins row, KB deadlifts x10, box step-ups x10 each leg",
+                        exercises: [
+                            { name: "Strength Block:", isHeader: true },
+                            { name: "Trap Bar Deadlift", sets: 3, reps: "8" },
+                            { name: "KB Swings", sets: 4, reps: "15" },
+                            { name: "Dumbbell Walking Lunge", sets: 3, reps: "12 each leg" },
+                            { name: "Conditioning Block:", isHeader: true },
+                            { name: "TRX/Cable Row", sets: 3, reps: "10" },
+                            { name: "Sled Push", sets: 4, reps: "20m" }
+                        ],
+                        finisher: "3 rounds of box jumps x10 + push-ups x10 + farmer carry 20m"
+                    }
+                },
+                phase3: {
+                    A: {
+                        name: "Lower Body",
+                        warmup: "Barbell ramp-up sets, box jumps 3x5",
+                        exercises: [
+                            { name: "Back Squat (heavy)", sets: 4, reps: "5" },
+                            { name: "Conventional Deadlift (heavy)", sets: 4, reps: "5" },
+                            { name: "Barbell Hip Thrust", sets: 4, reps: "8" },
+                            { name: "Walking Lunge (dumbbells)", sets: 3, reps: "12 each leg" },
+                            { name: "Nordic Hamstring Curl or Leg Curl", sets: 3, reps: "6-8" },
+                            { name: "Standing Calf Raise (heavy)", sets: 3, reps: "12" }
+                        ],
+                        finisher: "Weighted dead bug 3x8 each side, RKC plank 3x20s"
+                    },
+                    B: {
+                        name: "Upper Body + Core",
+                        warmup: "Band pull-aparts 2x15, shoulder rotations, 2 light bench warm-ups",
+                        exercises: [
+                            { name: "Barbell Bench Press (heavy)", sets: 4, reps: "5" },
+                            { name: "Weighted Pull-ups", sets: 4, reps: "5-6" },
+                            { name: "Barbell Row (heavy)", sets: 4, reps: "5" },
+                            { name: "Arnold Press", sets: 3, reps: "8" },
+                            { name: "Cable Fly + Face Pulls superset", sets: 3, reps: "12 fly, 15 pulls" }
+                        ],
+                        finisher: "Hanging leg raises 3x10, Pallof press with rotation 3x10 each side, Ab wheel rollout 3x10"
+                    },
+                    C: {
+                        name: "Full Body Conditioning",
+                        warmup: "4 mins row/ski erg, box jumps 3x5",
+                        exercises: [
+                            { name: "Strength-Power Block:", isHeader: true },
+                            { name: "Dumbbell Hang Clean", sets: 3, reps: "5" },
+                            { name: "Trap Bar/Conventional Deadlift", sets: 4, reps: "5" },
+                            { name: "Push Press", sets: 3, reps: "8" },
+                            { name: "Conditioning Block:", isHeader: true },
+                            { name: "KB Swings", sets: 4, reps: "20" },
+                            { name: "Sled Push (heavy)", sets: 4, reps: "20m" },
+                            { name: "Assault Bike/Ski Erg", sets: 4, reps: "20s max/40s easy" }
+                        ],
+                        finisher: "Hyrox finisher: 3 rounds of wall ball x10 + farmer carry 20m + box jump x5"
+                    }
+                }
+            }
+        };
+
+        // ============================================
+        // STATE MANAGEMENT
+        // ============================================
+        const STORAGE_KEY = 'sc_tracker_data';
+
+        let state = {
+            currentWeek: 1,
+            unit: 'kg',
+            expandedSessions: { A: true, B: false, C: false },
+            data: {}
+        };
+
+        function getPhaseForWeek(week) {
+            if (week <= 4) return 1;
+            if (week <= 8) return 2;
+            return 3;
+        }
+
+        function getPhaseKey(phase) {
+            return `phase${phase}`;
+        }
+
+        function getSessionData(week, session) {
+            const key = `w${week}_${session}`;
+            if (!state.data[key]) {
+                state.data[key] = {
+                    completed: false,
+                    notes: '',
+                    exercises: {}
+                };
+            }
+            return state.data[key];
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...state, ...parsed };
+            }
+            // Find earliest incomplete week
+            for (let w = 1; w <= 12; w++) {
+                const allComplete = ['A', 'B', 'C'].every(s => {
+                    const data = state.data[`w${w}_${s}`];
+                    return data && data.completed;
+                });
+                if (!allComplete) {
+                    state.currentWeek = w;
+                    break;
+                }
+            }
+        }
+
+        function resetAllData() {
+            state.data = {};
+            state.currentWeek = 1;
+            saveState();
+            render();
+        }
+
+        // ============================================
+        // RENDERING
+        // ============================================
+        function render() {
+            renderProgressGrid();
+            renderWeekNav();
+            renderMainContent();
+            updateCompletedCount();
+            updateMobileWeekBadge();
+        }
+
+        function updateMobileWeekBadge() {
+            document.getElementById('mobileWeekBadge').textContent = `W${state.currentWeek}`;
+        }
+
+        function renderProgressGrid() {
+            const grid = document.getElementById('progressGrid');
+            let html = '';
+
+            for (let w = 1; w <= 12; w++) {
+                html += '<div class="progress-week">';
+                ['A', 'B', 'C'].forEach(s => {
+                    const data = state.data[`w${w}_${s}`];
+                    const completed = data && data.completed;
+                    const isCurrent = w === state.currentWeek;
+                    const isFuture = w > state.currentWeek;
+
+                    let classes = 'progress-cell';
+                    if (completed) classes += ' completed';
+                    if (isCurrent) classes += ' current';
+                    if (isFuture && !completed) classes += ' future';
+
+                    html += `<div class="${classes}" title="Week ${w} Session ${s}"></div>`;
+                });
+                html += '</div>';
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function renderWeekNav() {
+            const nav = document.getElementById('weekNav');
+            let html = '';
+
+            programData.phases.forEach((phase, idx) => {
+                const phaseNum = idx + 1;
+                html += `<div class="phase-group">`;
+                html += `<div class="phase-label phase-${phaseNum}">${phase.name}</div>`;
+
+                phase.weeks.forEach(w => {
+                    const isActive = w === state.currentWeek;
+                    const sessionDots = ['A', 'B', 'C'].map(s => {
+                        const data = state.data[`w${w}_${s}`];
+                        const completed = data && data.completed;
+                        return `<div class="session-dot ${completed ? 'completed' : ''}"></div>`;
+                    }).join('');
+
+                    html += `
+                        <button class="week-btn ${isActive ? 'active' : ''}" onclick="selectWeek(${w})">
+                            <span>Week ${w}</span>
+                            <div class="week-status">${sessionDots}</div>
+                        </button>
+                    `;
+                });
+
+                html += '</div>';
+            });
+
+            nav.innerHTML = html;
+        }
+
+        function renderMainContent() {
+            const main = document.getElementById('mainContent');
+            const week = state.currentWeek;
+            const phaseNum = getPhaseForWeek(week);
+            const phase = programData.phases[phaseNum - 1];
+            const phaseKey = getPhaseKey(phaseNum);
+            const sessions = programData.sessions[phaseKey];
+
+            let html = `
+                <div class="week-header">
+                    <div class="week-header-top">
+                        <div>
+                            <span class="phase-badge phase-${phaseNum}">${phase.name}</span>
+                            <h2 class="week-title">Week ${week}</h2>
+                            <p class="week-description">${phase.description}</p>
+                        </div>
+                        <div class="unit-toggle">
+                            <button class="${state.unit === 'kg' ? 'active' : ''}" onclick="setUnit('kg')">KG</button>
+                            <button class="${state.unit === 'lbs' ? 'active' : ''}" onclick="setUnit('lbs')">LBS</button>
+                        </div>
+                    </div>
+                    <div class="nav-buttons">
+                        <button class="nav-btn" onclick="prevWeek()" ${week === 1 ? 'disabled' : ''}>
+                            &#8592; Previous
+                        </button>
+                        <button class="nav-btn" onclick="nextWeek()" ${week === 12 ? 'disabled' : ''}>
+                            Next &#8594;
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sessions-container">
+            `;
+
+            ['A', 'B', 'C'].forEach(sessionKey => {
+                const session = sessions[sessionKey];
+                const sessionData = getSessionData(week, sessionKey);
+                const isExpanded = state.expandedSessions[sessionKey];
+                const isCompleted = sessionData.completed;
+
+                html += renderSessionCard(week, sessionKey, session, sessionData, isExpanded, isCompleted);
+            });
+
+            html += '</div>';
+            main.innerHTML = html;
+        }
+
+        function renderSessionCard(week, sessionKey, session, sessionData, isExpanded, isCompleted) {
+            const exercises = session.exercises.filter(e => !e.isHeader);
+            const exerciseCount = exercises.length;
+
+            return `
+                <div class="session-card session-${sessionKey.toLowerCase()} ${isExpanded ? 'expanded' : ''} ${isCompleted ? 'completed' : ''}">
+                    <div class="session-header" onclick="toggleSession('${sessionKey}')">
+                        <div class="session-header-left">
+                            <div class="session-letter">${sessionKey}</div>
+                            <div class="session-info">
+                                <h3>${session.name}</h3>
+                                <p>${exerciseCount} exercises</p>
+                            </div>
+                        </div>
+                        <div class="session-header-right">
+                            ${isCompleted ? '<div class="complete-badge">&#10003; <span>Complete</span></div>' : ''}
+                            <span class="expand-icon">&#9660;</span>
+                        </div>
+                    </div>
+                    <div class="session-content">
+                        <div class="warmup-section">
+                            <h4>&#128293; Warm-up</h4>
+                            <p>${session.warmup}</p>
+                        </div>
+
+                        <div class="exercise-section">
+                            <h4>Exercises</h4>
+                            ${renderExerciseList(week, sessionKey, session, sessionData)}
+                        </div>
+
+                        <div class="finisher-section">
+                            <h4>&#127942; Finisher</h4>
+                            <p>${session.finisher}</p>
+                        </div>
+
+                        <div class="notes-section">
+                            <label for="notes_${week}_${sessionKey}">Session Notes</label>
+                            <textarea
+                                id="notes_${week}_${sessionKey}"
+                                placeholder="How did the session feel? Any adjustments needed?"
+                                onchange="saveNotes(${week}, '${sessionKey}', this.value)"
+                            >${sessionData.notes || ''}</textarea>
+                        </div>
+
+                        <div class="complete-section">
+                            <button
+                                class="complete-btn ${isCompleted ? 'completed' : ''}"
+                                onclick="toggleComplete(${week}, '${sessionKey}')"
+                            >
+                                ${isCompleted ? '&#10003; Session Completed' : 'Mark Session Complete'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderExerciseList(week, sessionKey, session, sessionData) {
+            let html = '<div class="exercise-list">';
+
+            session.exercises.forEach((exercise, idx) => {
+                if (exercise.isHeader) {
+                    html += `
+                        <div class="exercise-item header-item">
+                            <h5>${exercise.name}</h5>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const exerciseKey = `ex_${idx}`;
+                const exerciseData = sessionData.exercises[exerciseKey] || {};
+
+                html += `
+                    <div class="exercise-item">
+                        <div class="exercise-header">
+                            <div>
+                                <div class="exercise-name">${exercise.name}</div>
+                                <div class="exercise-target">${exercise.sets} sets &times; ${exercise.reps}</div>
+                            </div>
+                        </div>
+                        <div class="sets-grid">
+                `;
+
+                for (let s = 1; s <= exercise.sets; s++) {
+                    const setKey = `set_${s}`;
+                    const setData = exerciseData[setKey] || {};
+
+                    html += `
+                        <div class="set-inputs">
+                            <span class="set-label">Set ${s}</span>
+                            <input
+                                type="number"
+                                inputmode="decimal"
+                                placeholder="${state.unit}"
+                                value="${setData.weight || ''}"
+                                onchange="saveExerciseData(${week}, '${sessionKey}', '${exerciseKey}', '${setKey}', 'weight', this.value)"
+                            >
+                            <div class="input-label">weight</div>
+                            <input
+                                type="text"
+                                inputmode="numeric"
+                                placeholder="${exercise.reps}"
+                                value="${setData.reps || ''}"
+                                onchange="saveExerciseData(${week}, '${sessionKey}', '${exerciseKey}', '${setKey}', 'reps', this.value)"
+                            >
+                            <div class="input-label">reps</div>
+                        </div>
+                    `;
+                }
+
+                html += '</div></div>';
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        function updateCompletedCount() {
+            let count = 0;
+            for (let w = 1; w <= 12; w++) {
+                ['A', 'B', 'C'].forEach(s => {
+                    const data = state.data[`w${w}_${s}`];
+                    if (data && data.completed) count++;
+                });
+            }
+            document.getElementById('completedCount').textContent = count;
+        }
+
+        // ============================================
+        // EVENT HANDLERS
+        // ============================================
+        function selectWeek(week) {
+            state.currentWeek = week;
+            saveState();
+            render();
+            closeSidebar();
+        }
+
+        function prevWeek() {
+            if (state.currentWeek > 1) {
+                state.currentWeek--;
+                saveState();
+                render();
+            }
+        }
+
+        function nextWeek() {
+            if (state.currentWeek < 12) {
+                state.currentWeek++;
+                saveState();
+                render();
+            }
+        }
+
+        function setUnit(unit) {
+            state.unit = unit;
+            saveState();
+            render();
+        }
+
+        function toggleSession(sessionKey) {
+            state.expandedSessions[sessionKey] = !state.expandedSessions[sessionKey];
+            render();
+        }
+
+        function toggleComplete(week, sessionKey) {
+            const data = getSessionData(week, sessionKey);
+            data.completed = !data.completed;
+            saveState();
+            render();
+        }
+
+        function saveNotes(week, sessionKey, notes) {
+            const data = getSessionData(week, sessionKey);
+            data.notes = notes;
+            saveState();
+        }
+
+        function saveExerciseData(week, sessionKey, exerciseKey, setKey, field, value) {
+            const data = getSessionData(week, sessionKey);
+            if (!data.exercises[exerciseKey]) {
+                data.exercises[exerciseKey] = {};
+            }
+            if (!data.exercises[exerciseKey][setKey]) {
+                data.exercises[exerciseKey][setKey] = {};
+            }
+            data.exercises[exerciseKey][setKey][field] = value;
+            saveState();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.toggle('open');
+            overlay.classList.toggle('open');
+        }
+
+        function closeSidebar() {
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            sidebar.classList.remove('open');
+            overlay.classList.remove('open');
+        }
+
+        function showResetModal() {
+            document.getElementById('resetModal').classList.add('open');
+        }
+
+        function hideResetModal() {
+            document.getElementById('resetModal').classList.remove('open');
+        }
+
+        function confirmReset() {
+            resetAllData();
+            hideResetModal();
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            render();
+        });
+
+        // Prevent pull-to-refresh on mobile
+        document.body.addEventListener('touchmove', function(e) {
+            if (e.target.closest('.week-nav, .main-content, .session-content')) {
+                return;
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>
